@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minna L1 - Technical Learning</title>
+    <style>
+        :root {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --bg-select: #2c2c2c;
+            --text-main: #ffffff;
+            --text-dim: #b0b0b0;
+            --accent-green: #76ff03;
+            --accent-blue: #2196f3;
+            --accent-red: #ff5252;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        /* Selection Screen */
+        #selection-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            justify-content: center;
+            height: 80vh;
+            text-align: center;
+        }
+
+        .btn-mode {
+            background-color: var(--bg-card);
+            border: 2px solid #444;
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-mode:hover { border-color: var(--accent-green); background: #252525; }
+        .btn-mode small { display: block; color: var(--text-dim); font-size: 14px; margin-top: 5px; }
+
+        /* Quiz UI */
+        #quiz-ui, #summary { display: none; }
+
+        .top-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 5px;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            text-align: center;
+            background: #1a1a1a;
+            padding: 10px 0;
+            border-radius: 8px 8px 0 0;
+            color: var(--accent-green);
+            font-weight: bold;
+        }
+
+        .progress-line { height: 4px; background: #333; width: 100%; margin-bottom: 20px; }
+        #progress-fill { height: 100%; width: 0%; background: var(--accent-green); transition: 0.3s; }
+
+        .card-area {
+            background-color: var(--bg-card);
+            height: 220px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 60px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            text-align: center;
+            padding: 10px;
+        }
+
+        .options-list { display: flex; flex-direction: column; gap: 12px; }
+        .btn-opt {
+            background-color: var(--bg-card);
+            border: 1px solid #333;
+            color: white;
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .correct { background-color: var(--accent-green) !important; color: #000; font-weight: bold; }
+        .wrong { background-color: var(--accent-red) !important; }
+
+        /* Summary */
+        #summary { text-align: center; padding-top: 50px; }
+        .res-box { background: var(--bg-card); padding: 30px; border-radius: 20px; margin-bottom: 20px; }
+        .btn-restart {
+            background: var(--accent-blue);
+            border: none; color: white; padding: 15px 40px; border-radius: 30px;
+            font-size: 18px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="selection-screen">
+    <h2 style="color: var(--accent-green);">MINNA NO NIHONGO - BÀI 1</h2>
+    <p style="color: var(--text-dim);">Chọn chế độ học tập kĩ thuật:</p>
+    <button class="btn-mode" onclick="startQuiz('kanji')">
+        PHẦN 1: KANJI TRỌNG TÂM
+        <small>Chữ Hán + Cách đọc + Nghĩa</small>
+    </button>
+    <button class="btn-mode" onclick="startQuiz('kana')">
+        PHẦN 2: TỪ VỰNG CHỮ MỀM/CỨNG
+        <small>Hiragana/Katakana + Nghĩa</small>
+    </button>
+</div>
+
+<div class="container" id="quiz-ui">
+    <div class="top-nav">
+        <span onclick="location.reload()" style="cursor:pointer">← Thoát</span>
+        <span id="mode-title">Đang học...</span>
+    </div>
+
+    <div class="stats-bar">
+        <span id="percent-txt">0%</span>
+        <span id="counter-txt">0/0</span>
+        <span id="score-txt">Đúng: 0</span>
+    </div>
+    <div class="progress-line"><div id="progress-fill"></div></div>
+
+    <div class="card-area">
+        <span id="char-display">...</span>
+    </div>
+
+    <div class="options-list" id="options-box"></div>
+</div>
+
+<div class="container" id="summary">
+    <div class="res-box">
+        <h1 style="color: var(--accent-green);">HOÀN THÀNH!</h1>
+        <p id="res-detail" style="font-size: 20px;"></p>
+        <h2 id="res-acc"></h2>
+    </div>
+    <button class="btn-restart" onclick="location.reload()">CHỌN PHẦN KHÁC</button>
+</div>
+
+<script>
+    // Dữ liệu Bài 1 Minna
+    const dataKanji = [
+        {c: '私', r: 'わたし', m: 'Tôi'},
+        {c: '学生', r: 'がくせい', m: 'Học sinh/Sinh viên'},
+        {c: '先生', r: 'せんせい', m: 'Thầy cô/Giáo viên'},
+        {c: '会社員', r: 'かいしゃいん', m: 'Nhân viên công ty'},
+        {c: '銀行員', r: 'ぎんこういん', m: 'Nhân viên ngân hàng'},
+        {c: '医者', r: 'いしゃ', m: 'Bác sĩ'},
+        {c: '研究者', r: 'けんきゅうしゃ', m: 'Nhà nghiên cứu'},
+        {c: '大学', r: 'だいがく', m: 'Đại học'},
+        {c: '病院', r: 'びょういん', m: 'Bệnh viện'},
+        {c: '韓国', r: 'かんこく', m: 'Hàn Quốc'},
+        {c: '中国', r: 'ちゅうごく', m: 'Trung Quốc'}
+    ];
+
+    const dataKana = [
+        {c: 'はじめまして', m: 'Rất vui được gặp bạn'},
+        {c: 'どうぞよろしく', m: 'Rất mong được giúp đỡ'},
+        {c: 'あのかた', m: 'Vị kia (lịch sự)'},
+        {c: '～さん', m: 'Anh/Chị/Ông/Bà...'},
+        {c: '～ちゃん', m: 'Bé... (dùng cho trẻ em)'},
+        {c: '～じん', m: 'Người (nước)...'},
+        {c: 'エンジニア', m: 'Kỹ sư'},
+        {c: 'だれ', m: 'Ai'},
+        {c: 'どなた', m: 'Vị nào (lịch sự)'},
+        {c: 'アメリカ', m: 'Mỹ'},
+        {c: 'イギリス', m: 'Anh'},
+        {c: 'インド', m: 'Ấn Độ'},
+        {c: 'タイ', m: 'Thái Lan'},
+        {c: 'ドイツ', m: 'Đức'},
+        {c: 'ブラジル', m: 'Brazil'}
+    ];
+
+    let current = 0, score = 0, pool = [], quizMode = '';
+
+    function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+    function startQuiz(mode) {
+        quizMode = mode;
+        pool = shuffle([...(mode === 'kanji' ? dataKanji : dataKana)]);
+        document.getElementById('selection-screen').style.display = 'none';
+        document.getElementById('quiz-ui').style.display = 'block';
+        document.getElementById('mode-title').innerText = mode === 'kanji' ? 'Phần Kanji' : 'Phần Chữ mềm/cứng';
+        render();
+    }
+
+    function render() {
+        if (current >= pool.length) { showResult(); return; }
+
+        const item = pool[current];
+        const displayElem = document.getElementById('char-display');
+        displayElem.innerText = item.c;
+        if(quizMode === 'kanji') displayElem.style.fontSize = '80px';
+        else displayElem.style.fontSize = '45px';
+
+        document.getElementById('counter-txt').innerText = `${current + 1} / ${pool.length}`;
+        document.getElementById('score-txt').innerText = `Đúng: ${score}`;
+        
+        const progress = (current / pool.length) * 100;
+        document.getElementById('progress-fill').style.width = progress + "%";
+        document.getElementById('percent-txt').innerText = Math.floor(progress) + "%";
+
+        // Logic tạo đáp án
+        let correctText = quizMode === 'kanji' ? `${item.r} (${item.m})` : item.m;
+        let opts = [correctText];
+        
+        const sourceData = quizMode === 'kanji' ? dataKanji : dataKana;
+        while(opts.length < 4) {
+            let rand = sourceData[Math.floor(Math.random()*sourceData.length)];
+            let randText = quizMode === 'kanji' ? `${rand.r} (${rand.m})` : rand.m;
+            if(!opts.includes(randText)) opts.push(randText);
+        }
+        opts = shuffle(opts);
+
+        const box = document.getElementById('options-box');
+        box.innerHTML = '';
+        opts.forEach(o => {
+            const btn = document.createElement('div');
+            btn.className = 'btn-opt';
+            btn.innerText = o;
+            btn.onclick = () => check(o, correctText, btn);
+            box.appendChild(btn);
+        });
+    }
+
+    function check(selected, correct, btn) {
+        const btns = document.querySelectorAll('.btn-opt');
+        btns.forEach(b => b.style.pointerEvents = 'none');
+
+        if(selected === correct) {
+            btn.classList.add('correct');
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            btns.forEach(b => { if(b.innerText === correct) b.classList.add('correct'); });
+        }
+
+        setTimeout(() => {
+            current++;
+            render();
+        }, 800);
+    }
+
+    function showResult() {
+        document.getElementById('quiz-ui').style.display = 'none';
+        document.getElementById('summary').style.display = 'block';
+        document.getElementById('res-detail').innerText = `Bạn trả lời đúng ${score} trên tổng số ${pool.length} câu.`;
+        const acc = Math.round((score/pool.length)*100);
+        document.getElementById('res-acc').innerText = `Độ chính xác: ${acc}%`;
+    }
+</script>
+
+</body>
+</html>
